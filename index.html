@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FPS Монитор</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0, 180, 219, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0d2eb;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .fps-display {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .fps-value-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        .fps-value {
+            font-size: 8rem;
+            font-weight: 700;
+            line-height: 1;
+            margin: 20px 0;
+            text-shadow: 0 0 20px rgba(0, 180, 219, 0.7);
+            transition: color 0.3s;
+        }
+        
+        .fps-label {
+            font-size: 1.5rem;
+            color: #a0d2eb;
+            margin-bottom: 10px;
+        }
+        
+        .fps-status {
+            font-size: 1.3rem;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .visualization {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .chart-container {
+            height: 200px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .fps-chart {
+            display: flex;
+            align-items: flex-end;
+            height: 100%;
+            padding: 10px;
+        }
+        
+        .bar {
+            flex: 1;
+            background: linear-gradient(to top, #00b4db, #0083b0);
+            margin: 0 2px;
+            border-radius: 3px 3px 0 0;
+            transition: height 0.5s ease;
+            min-height: 1px;
+        }
+        
+        .animation-area {
+            width: 100%;
+            height: 300px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            margin-top: 40px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .animated-object {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #00b4db, #0083b0);
+            box-shadow: 0 0 20px rgba(0, 180, 219, 0.7);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .stat-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #a0d2eb;
+            font-size: 1rem;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(0, 180, 219, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .info {
+            max-width: 800px;
+            margin: 40px auto 0;
+            padding: 25px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            border-left: 5px solid #00b4db;
+        }
+        
+        .info h3 {
+            margin-bottom: 15px;
+            color: #00b4db;
+        }
+        
+        .info ul {
+            padding-left: 20px;
+            line-height: 1.6;
+        }
+        
+        .info li {
+            margin-bottom: 8px;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #a0d2eb;
+            width: 100%;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .fps-value {
+                font-size: 6rem;
+            }
+            
+            .main-content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>FPS Монитор</h1>
+            <p class="subtitle">Текущая частота кадров в реальном времени с визуализацией и статистикой</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="fps-display">
+                <div class="fps-value-container">
+                    <div class="fps-label">Текущий FPS</div>
+                    <div id="fpsValue" class="fps-value">60</div>
+                    <div id="fpsStatus" class="fps-status">Отлично</div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-box">
+                        <div id="minFps" class="stat-value">60</div>
+                        <div class="stat-label">Минимальный FPS</div>
+                    </div>
+                    <div class="stat-box">
+                        <div id="maxFps" class="stat-value">60</div>
+                        <div class="stat-label">Максимальный FPS</div>
+                    </div>
+                    <div class="stat-box">
+                        <div id="avgFps" class="stat-value">60</div>
+                        <div class="stat-label">Средний FPS</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="visualization">
+                <h2 style="text-align: center; margin-bottom: 20px; color: #00b4db;">График FPS</h2>
+                <div class="chart-container">
+                    <div id="fpsChart" class="fps-chart"></div>
+                </div>
+                <p style="text-align: center; margin-top: 15px; color: #a0d2eb;">Последние 60 измерений FPS</p>
+            </div>
+        </div>
+        
+        <div class="animation-area">
+            <div id="animatedObject" class="animated-object"></div>
+        </div>
+        
+        <div class="controls">
+            <button id="stressTest">Запустить нагрузочный тест</button>
+            <button id="resetStats">Сбросить статистику</button>
+            <button id="toggleAnimation">Приостановить анимацию</button>
+        </div>
+        
+        <div class="info">
+            <h3>Что такое FPS и почему это важно?</h3>
+            <ul>
+                <li><strong>FPS (Frames Per Second)</strong> - количество кадров, отображаемых за одну секунду.</li>
+                <li><strong>60 FPS</strong> - оптимальное значение для плавной анимации и взаимодействия.</li>
+                <li><strong>Ниже 30 FPS</strong> - могут появиться заметные задержки и подтормаживания.</li>
+                <li><strong>Выше 60 FPS</strong> - обеспечивает максимальную плавность, но зависит от частоты обновления вашего монитора.</li>
+                <li>На значение FPS влияют производительность системы, сложность визуализации и работа фоновых процессов.</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p>FPS Монитор | Создан с использованием HTML, CSS и JavaScript | Обновляется в реальном времени</p>
+        </footer>
+    </div>
+
+    <script>
+        // Элементы DOM
+        const fpsValueElement = document.getElementById('fpsValue');
+        const fpsStatusElement = document.getElementById('fpsStatus');
+        const fpsChartElement = document.getElementById('fpsChart');
+        const animatedObjectElement = document.getElementById('animatedObject');
+        const minFpsElement = document.getElementById('minFps');
+        const maxFpsElement = document.getElementById('maxFps');
+        const avgFpsElement = document.getElementById('avgFps');
+        const stressTestButton = document.getElementById('stressTest');
+        const resetStatsButton = document.getElementById('resetStats');
+        const toggleAnimationButton = document.getElementById('toggleAnimation');
+        
+        // Переменные для отслеживания FPS
+        let frameCount = 0;
+        let lastTime = performance.now();
+        let fps = 60;
+        let fpsHistory = [];
+        const maxHistoryLength = 60;
+        
+        // Статистика
+        let minFps = 999;
+        let maxFps = 0;
+        let totalFps = 0;
+        let fpsSamples = 0;
+        let animationRunning = true;
+        let stressTestActive = false;
+        
+        // Инициализация графика
+        function initChart() {
+            fpsChartElement.innerHTML = '';
+            for (let i = 0; i < maxHistoryLength; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = '100%';
+                fpsChartElement.appendChild(bar);
+            }
+        }
+        
+        // Обновление графика
+        function updateChart() {
+            const bars = fpsChartElement.querySelectorAll('.bar');
+            const chartHeight = fpsChartElement.clientHeight - 20; // Учитываем padding
+            
+            // Сдвигаем историю
+            fpsHistory.push(fps);
+            if (fpsHistory.length > maxHistoryLength) {
+                fpsHistory.shift();
+            }
+            
+            // Обновляем бары
+            bars.forEach((bar, index) => {
+                const historyIndex = fpsHistory.length - maxHistoryLength + index;
+                if (historyIndex >= 0) {
+                    const fpsValue = fpsHistory[historyIndex];
+                    // Масштабируем высоту: 0 FPS = 0%, 120 FPS = 100%
+                    const heightPercent = Math.min(fpsValue / 120, 1) * 100;
+                    bar.style.height = `${heightPercent}%`;
+                    
+                    // Изменяем цвет в зависимости от FPS
+                    if (fpsValue >= 60) {
+                        bar.style.background = 'linear-gradient(to top, #00b4db, #0083b0)';
+                    } else if (fpsValue >= 30) {
+                        bar.style.background = 'linear-gradient(to top, #ffb347, #ffcc33)';
+                    } else {
+                        bar.style.background = 'linear-gradient(to top, #ff416c, #ff4b2b)';
+                    }
+                } else {
+                    bar.style.height = '1px';
+                }
+            });
+        }
+        
+        // Обновление статистики
+        function updateStats() {
+            // Минимальный FPS
+            if (fps < minFps && fps > 0) {
+                minFps = fps;
+            }
+            
+            // Максимальный FPS
+            if (fps > maxFps) {
+                maxFps = fps;
+            }
+            
+            // Средний FPS
+            totalFps += fps;
+            fpsSamples++;
+            const averageFps = Math.round(totalFps / fpsSamples);
+            
+            // Обновление DOM
+            minFpsElement.textContent = Math.round(minFps);
+            maxFpsElement.textContent = Math.round(maxFps);
+            avgFpsElement.textContent = Math.round(averageFps);
+        }
+        
+        // Обновление статуса FPS
+        function updateFpsStatus() {
+            let status = '';
+            let color = '';
+            
+            if (fps >= 60) {
+                status = 'Отлично';
+                color = '#00b4db';
+            } else if (fps >= 45) {
+                status = 'Хорошо';
+                color = '#7bed9f';
+            } else if (fps >= 30) {
+                status = 'Удовлетворительно';
+                color = '#ffb347';
+            } else {
+                status = 'Низкий';
+                color = '#ff6b6b';
+            }
+            
+            fpsStatusElement.textContent = status;
+            fpsStatusElement.style.backgroundColor = color;
+            fpsValueElement.style.color = color;
+        }
+        
+        // Анимация объекта
+        let animationAngle = 0;
+        let objectX = 50;
+        let objectY = 50;
+        let objectSpeedX = 2;
+        let objectSpeedY = 1.5;
+        
+        function animateObject() {
+            if (!animationRunning) return;
+            
+            const container = document.querySelector('.animation-area');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            // Движение объекта
+            objectX += objectSpeedX;
+            objectY += objectSpeedY;
+            
+            // Отскок от границ
+            if (objectX <= 30 || objectX >= containerWidth - 30) {
+                objectSpeedX = -objectSpeedX;
+            }
+            
+            if (objectY <= 30 || objectY >= containerHeight - 30) {
+                objectSpeedY = -objectSpeedY;
+            }
+            
+            // Вращение
+            animationAngle += 3;
+            
+            // Применение трансформаций
+            animatedObjectElement.style.left = `${objectX}px`;
+            animatedObjectElement.style.top = `${objectY}px`;
+            animatedObjectElement.style.transform = `translate(-50%, -50%) rotate(${animationAngle}deg)`;
+            
+            // Эффект пульсации
+            const pulseScale = 1 + 0.1 * Math.sin(performance.now() * 0.005);
+            animatedObjectElement.style.transform += ` scale(${pulseScale})`;
+        }
+        
+        // Нагрузочный тест (имитация нагрузки на CPU)
+        function performStressTest() {
+            if (!stressTestActive) return;
+            
+            // Имитация сложных вычислений
+            let sum = 0;
+            for (let i = 0; i < 1000000; i++) {
+                sum += Math.sqrt(i) * Math.sin(i);
+            }
+            
+            // Рекурсивный вызов для продолжения теста
+            if (stressTestActive) {
+                requestAnimationFrame(performStressTest);
+            }
+        }
+        
+        // Основной цикл измерения FPS
+        function measureFPS(currentTime) {
+            // Увеличиваем счетчик кадров
+            frameCount++;
+            
+            // Прошла ли уже секунда?
+            const elapsed = currentTime - lastTime;
+            
+            if (elapsed >= 1000) {
+                // Рассчитываем FPS
+                fps = Math.round((frameCount * 1000) / elapsed);
+                
+                // Сбрасываем счетчики
+                frameCount = 0;
+                lastTime = currentTime;
+                
+                // Обновляем отображение
+                fpsValueElement.textContent = fps;
+                updateFpsStatus();
+                updateStats();
+                updateChart();
+            }
+            
+            // Анимируем объект
+            animateObject();
+            
+            // Продолжаем цикл
+            requestAnimationFrame(measureFPS);
+        }
+        
+        // Обработчики событий
+        stressTestButton.addEventListener('click', function() {
+            stressTestActive = !stressTestActive;
+            
+            if (stressTestActive) {
+                stressTestButton.textContent = 'Остановить нагрузочный тест';
+                stressTestButton.style.background = 'linear-gradient(to right, #ff416c, #ff4b2b)';
+                performStressTest();
+            } else {
+                stressTestButton.textContent = 'Запустить нагрузочный тест';
+                stressTestButton.style.background = 'linear-gradient(to right, #00b4db, #0083b0)';
+            }
+        });
+        
+        resetStatsButton.addEventListener('click', function() {
+            minFps = 999;
+            maxFps = 0;
+            totalFps = 0;
+            fpsSamples = 0;
+            fpsHistory = [];
+            initChart();
+            updateStats();
+        });
+        
+        toggleAnimationButton.addEventListener('click', function() {
+            animationRunning = !animationRunning;
+            
+            if (animationRunning) {
+                toggleAnimationButton.textContent = 'Приостановить анимацию';
+            } else {
+                toggleAnimationButton.textContent = 'Возобновить анимацию';
+            }
+        });
+        
+        // Инициализация при загрузке страницы
+        window.addEventListener('load', function() {
+            initChart();
+            updateFpsStatus();
+            updateStats();
+            
+            // Запускаем измерение FPS
+            requestAnimationFrame(measureFPS);
+            
+            // Запускаем нагрузочный тест по умолчанию (легкий)
+            setInterval(() => {
+                if (stressTestActive) {
+                    // Легкая нагрузка для демонстрации
+                    let sum = 0;
+                    for (let i = 0; i < 100000; i++) {
+                        sum += Math.sqrt(i);
+                    }
+                }
+            }, 16);
+        });
+        
+        // Адаптация к изменению размера окна
+        window.addEventListener('resize', initChart);
+    </script>
+</body>
+</html>
